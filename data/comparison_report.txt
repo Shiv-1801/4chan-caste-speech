@@ -1,0 +1,168 @@
+======================================================================
+DATA QUALITY COMPARISON: HTML SCRAPER vs API SCRAPER
+Period: January 2021  |  Search term: 'caste'  |  Board: /pol/
+======================================================================
+
+1. ROW COUNTS
+----------------------------------------
+  HTML scraper rows (threads / OPs only) : 8
+  API scraper rows  (all matching posts) : 33
+    ↳ OPs    : 8
+    ↳ Replies: 25
+  Coverage ratio (API/HTML)              : 4.1×
+
+  NOTE: The HTML scraper fetches the OP of each matching thread.
+        The API returns every post that contains the search term,
+        including replies — giving ~4x more posts per thread on average.
+
+2. FIELD INVENTORY
+----------------------------------------
+  HTML-only fields (8)  : ['author', 'backlinks', 'id', 'img_src', 'img_title', 'text', 'time', 'url']
+  API-only  fields (17)  : ['capcode', 'comment', 'comment_text', 'deleted', 'media_filename', 'media_h', 'media_hash', 'media_w', 'name', 'num', 'op', 'poster_country', 'poster_hash', 'spoiler', 'subnum', 'thread_num', 'timestamp']
+  Shared    fields (2): ['scrape_time', 'title']
+
+3. NULL / MISSING RATES
+----------------------------------------
+  Field                       HTML null%   API null%
+  ------------------------- ------------  ----------
+  author                              0%         N/A
+  backlinks                          12%         N/A
+  capcode                            N/A          0%
+  comment                            N/A          0%
+  comment_text                       N/A          0%
+  deleted                            N/A          0%
+  id                                  0%         N/A
+  img_src                             0%         N/A
+  img_title                           0%         N/A
+  media_filename                     N/A         76%
+  media_h                            N/A         76%
+  media_hash                         N/A         76%
+  media_w                            N/A         76%
+  name                               N/A          0%
+  num                                N/A          0%
+  op                                 N/A          0%
+  poster_country                     N/A          0%
+  poster_hash                        N/A          0%
+  scrape_time                         0%          0%
+  spoiler                            N/A          0%
+  subnum                             N/A          0%
+  text                                0%         N/A
+  thread_num                         N/A          0%
+  time                                0%         N/A
+  timestamp                          N/A          0%
+  title                              25%         82%
+  url                                 0%         N/A
+
+4. TEXT FIELD QUALITY
+----------------------------------------
+  HTML 'text'  — avg length      : 154 chars
+  API  'comment_text' — avg len  : 123 chars
+  API  'comment' (raw) — avg len : 133 chars
+
+  HTML 'text'  — HTML tag rate   : 0.0%
+  API  'comment_text' — tag rate : 0.0%
+  API  'comment' (raw) — tag rate: 97.0%
+
+  HTML 'text'  — >>quote link rate: 0%
+  API  'comment_text' — quote rate: 76%
+
+  FINDING: HTML scraper produces tag-free text (BS4 strips markup).
+           API raw comment retains HTML; comment_text is scraper-cleaned.
+           Both cleaned versions still preserve >>quote markers —
+           these need explicit removal before NLP.
+
+5. TIMESTAMP FORMAT
+----------------------------------------
+  HTML 'time'  example      : 2021-01-04T14:40:00+00:00
+  API  'timestamp' example  : 1609771200
+  HTML format               : ISO 8601 string (from <time datetime=...>)
+  API  format               : Unix epoch integer (seconds since 1970-01-01)
+
+  FINDING: Formats are incompatible — a conversion step is required
+           before any temporal analysis. The API integer is easier to
+           sort and arithmetic-operate on; ISO strings are more readable.
+
+6. GEOGRAPHIC COVERAGE (API only)
+----------------------------------------
+  Total posts with country data: 33 / 33
+  Top countries:
+      US    14 posts
+      IN     5 posts
+      GB     3 posts
+      CA     3 posts
+      AU     3 posts
+      DE     2 posts
+      IT     1 posts
+      FR     1 posts
+
+  FINDING: The HTML scraper has NO geographic data. The API's
+           poster_country field enables geopolitical analysis
+           (e.g., what fraction of caste posts come from India vs US).
+
+7. MEDIA / IMAGE DATA
+----------------------------------------
+  HTML: posts with image URL    : 100%
+  API : posts with media file   : 24%
+  API : posts with media_hash   : 24%
+
+  HTML provides: thumbnail URL, filename (from img title attribute)
+  API  provides: original filename, MD5 hash, width×height, size
+  FINDING: API media metadata is richer — the MD5 hash allows exact
+           deduplication and cross-platform image tracking. HTML
+           provides only a thumbnail URL, useless for de-duplication.
+
+8. REPLY GRAPH / BACKLINKS
+----------------------------------------
+  HTML: OPs with ≥1 backlink     : 7 / 8
+  HTML: avg backlinks per OP     : 2.6
+
+  API : no backlinks field. Quotes must be parsed from comment HTML.
+  API : posts with >>quote refs   : 25 / 33 (76%)
+
+  FINDING: HTML directly surfaces backlinks as pre-parsed URLs.
+           API requires regex parsing of raw comment HTML to reconstruct
+           the reply graph. Neither approach gives a complete graph:
+           HTML backlinks point only to replies scraped in this dataset;
+           API quotes may reference posts outside the search results.
+
+9. SAME-POST TEXT COMPARISON (shared thread OPs)
+----------------------------------------
+
+  Thread 299800000:
+  HTML  text : "India's reservation system (OBC/SC/ST quotas) is the most disgusting form of affirmative action in the world. Brahmin and upper-caste Hindus are being ethnically cleansed from thei"
+  API   clean: "India's reservation system (OBC/SC/ST quotas) is the most disgusting form of affirmative action in the world. Brahmin and upper-caste Hindus are being ethnically cleansed from thei"
+  API   raw  : "India's reservation system (OBC/SC/ST quotas) is the most disgusting form of affirmative action in the world.<br>Brahmin and upper-caste Hindus are being ethnically cleansed from t"
+
+  Thread 298900100:
+  HTML  text : 'Evola was right that the caste system reflects the natural spiritual hierarchy of mankind. Dalits rebelling is a symptom of Kali Yuga degeneracy. >when will we get a Kalki savior'
+  API   clean: 'Evola was right that the caste system reflects the natural spiritual hierarchy of mankind. Dalits rebelling is a symptom of Kali Yuga degeneracy. >when will we get a Kalki savior'
+  API   raw  : 'Evola was right that the caste system reflects the natural spiritual hierarchy of mankind. Dalits rebelling is a symptom of Kali Yuga degeneracy.<br><span class="quote">&gt;when wi'
+
+  Thread 300100200:
+  HTML  text : 'Kamala Harris is a Brahmin Tamil. She will import caste hierarchy into the White House. The Hindu Brahmin takeover of America accelerates. >mudslime vs brahmin for the soul of the '
+  API   clean: 'Kamala Harris is a Brahmin Tamil. She will import caste hierarchy into the White House. The Hindu Brahmin takeover of America accelerates. >mudslime vs brahmin for the soul of the '
+  API   raw  : 'Kamala Harris is a Brahmin Tamil. She will import caste hierarchy into the White House.<br>The Hindu Brahmin takeover of America accelerates.<br><span class="quote">&gt;mudslime vs'
+
+======================================================================
+SUMMARY: KEY DIFFERENCES
+======================================================================
+  Dimension                HTML scraper                 API scraper
+  ----------------------   --------------------------   --------------------------
+  Posts per thread         1 (OP only)                  All matching posts
+  Total rows (Jan 2021)    8                            33
+  Text field               Clean plain text             Raw HTML (needs cleaning)
+  Timestamp format         ISO 8601 string              Unix epoch integer
+  Poster country           Not available                Available
+  Media MD5 hash           Not available                Available
+  Deleted flag             Not available                Available
+  Backlinks                Pre-parsed URL list          Must parse from >>quotes
+  Bot detection risk       High (Cloudflare/JS)         Lower (JSON endpoint)
+  Speed                    Slow (browser overhead)      Fast (lightweight JSON)
+  Requires Chrome          Yes (Selenium version)       No
+
+RECOMMENDATION FOR THIS RESEARCH:
+  Use the API scraper as the primary data source. It returns more posts,
+  more fields, and cleaner structured data. The HTML scraper is useful
+  only as a fallback when the API is unavailable or rate-limited, or
+  when backlinks are needed without additional parsing.
+
